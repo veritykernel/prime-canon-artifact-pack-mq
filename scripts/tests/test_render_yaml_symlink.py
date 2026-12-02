@@ -13,14 +13,14 @@ from unittest.mock import patch
 SOURCE = Path(__file__).resolve().parents[2]
 SUBJECT = "subject-0001"
 sys.path.insert(0, str(SOURCE / "scripts"))
-from secure_repo_yaml import replace_repo_yaml
+from secure_repo_yaml import read_repo_yaml, replace_repo_yaml
 
 
 class RenderYamlSymlinkTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.repo = self.root / "repo"
         for name in ("canon", "receipts", "views", "schemas", "control", "work_orders"):
             source = SOURCE / name
@@ -73,6 +73,14 @@ class RenderYamlSymlinkTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertIn("unsafe repository YAML parent", result.stderr)
         self.assertEqual((outside / f"{SUBJECT}.yaml").read_bytes(), before)
+
+    def test_repository_ancestor_symlink_is_rejected(self) -> None:
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        linked_repo = alias / "repo"
+        path = linked_repo / "views/current" / f"{SUBJECT}.yaml"
+        with self.assertRaisesRegex(SystemExit, "unsafe repository YAML parent"):
+            read_repo_yaml(linked_repo, path)
 
     def test_exclusive_temp_collision_preserves_other_file(self) -> None:
         view = self.repo / "views/current" / f"{SUBJECT}.yaml"

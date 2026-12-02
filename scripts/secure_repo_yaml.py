@@ -15,16 +15,19 @@ READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW
 
 
 def _parent_fd(repo: Path, path: Path) -> tuple[int, str]:
+    if not repo.is_absolute():
+        raise SystemExit("unsafe repository YAML path")
     try:
         parts = path.relative_to(repo).parts
     except ValueError as exc:
         raise SystemExit("unsafe repository YAML path") from exc
-    if not parts or any(part in ("", ".", "..") for part in parts):
+    components = (*repo.parts[1:], *parts[:-1])
+    if not parts or any(part in ("", ".", "..") for part in (*components, parts[-1])):
         raise SystemExit("unsafe repository YAML path")
     fd: int | None = None
     try:
-        fd = os.open(repo, DIR_FLAGS)
-        for component in parts[:-1]:
+        fd = os.open("/", DIR_FLAGS)
+        for component in components:
             next_fd = os.open(component, DIR_FLAGS, dir_fd=fd)
             os.close(fd)
             fd = next_fd
