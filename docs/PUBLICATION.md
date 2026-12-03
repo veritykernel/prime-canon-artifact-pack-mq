@@ -16,8 +16,9 @@ leaves the existing target untouched if verification fails.
 
 Before publication, every stage directory component must be owned by root or
 the invoking user and must not be group or world writable. Root-owned sticky
-intermediate directories are allowed; the final stage directory is not. A
-group-writable `/Users/Shared/nuum-work/stage` is rejected. Its owner must
-qualify a protected destination or an
-approved permission change, including the other consumers, before a fresh
-signed render and publication. The publisher does not change that directory.
+intermediate directories are allowed; the final stage directory is not. The selected `/Users/Shared/prime-canon-stage` directory is owned by the
+publishing uid502 account, mode 0750, below root-owned sticky `/Users/Shared`.
+The historical group-writable `/Users/Shared/nuum-work/stage` remains intact
+for rollback and is rejected as a publication root. A source change does not
+select a host publisher; use the reviewed current-generation checkout and
+verify published bytes under the actual operator before claiming delivery.
